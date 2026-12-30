@@ -1,0 +1,71 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Tasbih Counter</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e2b27"><link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0e2b27;--panel:#163a34;--ink:#f1ead9;--mute:#9db8ae;--jade:#45b992;--gold:#dcae52;--red:#a5524b}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;padding:env(safe-area-inset-top) 0 calc(72px + env(safe-area-inset-bottom))}
+main{max-width:760px;margin:auto;padding:16px}h2{font:400 1.4rem Georgia,serif;margin:24px 0 8px}
+button,input,select,textarea{font:inherit;color:inherit;background:var(--panel);border:1px solid #2c5a50;border-radius:10px;padding:9px 14px}
+button{cursor:pointer}:focus-visible{outline:2px solid var(--gold)}input,select,textarea{width:100%;margin:4px 0 10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}.mid{text-align:center}small,.mute{color:var(--mute)}
+#tap{position:relative;display:block;width:min(78vw,340px);aspect-ratio:1;margin:16px auto;border-radius:50%;padding:0;border:0;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#tap:active{transform:scale(.97)}#tap svg{width:100%;height:100%;transform:rotate(-90deg)}circle{fill:none}
+#arc{stroke:var(--gold);stroke-width:5;stroke-linecap:round;transition:stroke-dashoffset .25s}
+#num{position:absolute;inset:0;display:grid;place-content:center;font:4.5rem Georgia,serif;font-variant-numeric:tabular-nums}#num small{font:1rem system-ui}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--panel);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;border-radius:0;padding:16px}nav .on{color:var(--gold)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}.cards div{background:var(--panel);border-radius:12px;padding:12px}.cards b{display:block;font:2rem Georgia,serif}
+#heat{display:grid;grid-template-rows:repeat(7,14px);grid-auto-flow:column;grid-auto-columns:14px;gap:3px;overflow-x:auto;padding:4px 0}
+#heat button{padding:0;border:0;border-radius:3px}
+.none{background:#1d463e}.missed{background:var(--red)}.partial{background:#8a7b45}.completed{background:var(--jade)}.recovered{background:#5f9fd0}
+.bar{height:8px;background:var(--jade);border-radius:4px;min-width:2px}
+#pocket{position:fixed;inset:0;background:#000;color:#555;display:grid;place-content:center;text-align:center;font-size:3rem;z-index:5;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#exit{position:absolute;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));font-size:1rem;background:#000;border-color:#333}
+dialog{background:var(--bg);color:var(--ink);border:1px solid var(--jade);border-radius:14px;width:min(92vw,380px)}
+#banner{background:#4a3b17;border-radius:10px;padding:10px}pre{background:#081b18;padding:10px;overflow:auto;font-size:.75rem}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.tabs button{padding:6px 12px}.tabs .on{border-color:var(--gold);color:var(--gold)}
+#ar{font:2.6rem/2 Amiri,"Noto Naskh Arabic","Geeza Pro",serif;margin:12px 0 0}
+#done{border:1px solid var(--jade);box-shadow:0 0 28px #45b99266;border-radius:12px;padding:12px;margin:12px 0}
+.line{display:flex;gap:8px;align-items:center;margin:6px 0}.line span{flex:1;text-align:start}.line input{width:90px;margin:0}
+</style></head><body><main>
+<section id="count" class="mid">
+<div class="row tabs"></div><small id="prog"></small>
+<select id="zikr" aria-label="Zikr"></select>
+<div id="status" aria-live="polite"></div>
+<div id="ar" dir="rtl" lang="ar"></div><div id="mean" class="mute"></div>
+<button id="info" aria-label="Virtue">i</button><p id="virtue" hidden></p><div id="done" role="status" hidden></div>
+<button id="tap" aria-label="Count one"><svg viewBox="0 0 200 200">
+<circle cx="100" cy="100" r="92" stroke="#2c5a50" stroke-width="9" stroke-linecap="round" stroke-dasharray="0 17.516"/>
+<circle id="arc" cx="100" cy="100" r="92" stroke-dasharray="578.05" stroke-dashoffset="578.05"/></svg><span id="num"></span></button>
+<div class="row"><button id="undo">Undo</button><button id="reset">Reset</button><button id="pm">Pocket mode</button><button id="snd"></button></div>
+<p><small>Space or Enter counts, Backspace undoes, R resets, M opens pocket mode.</small></p>
+<div class="row"><button id="auto"></button><button id="tm"></button></div>
+</section>
+<section id="stats" hidden>
+<div class="cards" id="cards"></div>
+<h2>History</h2><div class="row"><select id="range" style="width:auto"><option value="90">90 days</option><option value="180">180 days</option><option value="365">365 days</option></select><button id="log">+ Log past day</button></div>
+<div id="heat"></div><small>Red missed, olive partial, green completed, blue recovered. Tap a day to log it.</small>
+<h2>Recent entries</h2><div id="recent"></div><h2>Catch-up queue</h2><div id="queue"></div><h2>By zikr</h2><div id="per"></div><h2>Time of day</h2><div id="tod"></div>
+</section>
+<section id="presets" hidden><div class="row tabs"></div><div id="plist"></div><button id="add">New zikr</button></section>
+<section id="settings" hidden>
+<p id="banner">You haven’t exported a backup in the last 7 days.</p>
+<h2>Catch-up pace</h2><select id="pace"><option value="0">All at once</option><option value="25">+25 a day</option><option value="50">+50 a day</option><option value="100">+100 a day</option></select>
+<h2>Cloud sync</h2>
+<label>Supabase project URL<input id="url" placeholder="https://xxxx.supabase.co"></label>
+<label>Anon or publishable key<input id="key" type="password"></label>
+<label>Private sync code (16+ characters, same on every device)<input id="code" type="password"></label>
+<div class="row"><button id="save">Save and sync</button><button id="gen">Generate code</button></div><p id="sync" class="mid mute"></p>
+<details><summary>Database setup: run in Supabase SQL Editor</summary><pre id="sql"></pre></details>
+<h2>Backup</h2><div class="row"><button id="exp">Export JSON backup</button><button id="imp">Import JSON backup</button></div><input id="file" type="file" accept=".json" hidden>
+</section></main>
+<nav><button data-v="count" class="on">Count</button><button data-v="stats">Stats</button><button data-v="presets">Presets</button><button data-v="settings">Settings</button></nav>
+<div id="pocket" hidden><div id="pn"></div><button id="exit">Exit</button></div>
+<dialog id="dlg"><form method="dialog"><h2>Log a day</h2><label>Date<input type="date" id="ld" required></label><label>Zikr<select id="lz"></select></label><label>Count to add<input type="number" id="ln" min="1" max="100000"></label>
+<div id="ent"></div><div class="row"><button value="add">Add count</button><button value="done">Mark target complete</button><button value="x" formnovalidate>Close</button></div></form></dialog>
+<dialog id="zd"><form method="dialog"><h2>Zikr</h2><label>Name<input id="fn" required></label><label>Arabic (optional)<input id="fa" dir="rtl"></label><label>Meaning (optional)<input id="fm"></label><label>Daily target<input id="ft" type="number" min="1" required></label><label>Category<select id="fc"><option>Anytime</option><option>Morning</option><option>Evening</option></select></label><div class="row"><button value="ok">Save zikr</button><button value="x" formnovalidate>Cancel</button></div></form></dialog>
+<script src="app.js"></script></body></html>
